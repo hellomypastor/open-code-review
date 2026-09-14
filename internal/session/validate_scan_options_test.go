@@ -4,9 +4,40 @@
 package session
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestNormalizeScanPaths(t *testing.T) {
+	tests := []struct {
+		name  string
+		paths []string
+		want  []string
+	}{
+		{
+			name: "empty scope remains whole repository",
+		},
+		{
+			name:  "blank paths are discarded",
+			paths: []string{"", "  ", "\t"},
+			want:  []string{},
+		},
+		{
+			name:  "normalizes deduplicates and sorts scoped paths",
+			paths: []string{" ./zeta/ ", "alpha", "./alpha/", "beta/", "\talpha\t"},
+			want:  []string{"alpha", "beta", "zeta"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := normalizeScanPaths(tt.paths); !slices.Equal(got, tt.want) {
+				t.Errorf("normalizeScanPaths(%q) = %q, want %q", tt.paths, got, tt.want)
+			}
+		})
+	}
+}
 
 // TestValidateScanOptions covers every branch of ResumeState.ValidateScanOptions:
 // the nil receiver, the missing/mismatched review mode errors, the scan-path
